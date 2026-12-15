@@ -87,7 +87,7 @@
             <div id="monthlyTotal" style="display:none; font-size: 20px; font-weight: bold; color: #d32f2f; margin: 15px 0; background: #ffebee; padding: 10px; border-radius: 8px;"></div>
             
             <table id="recordTable" style="display:none; font-size: 14px;">
-                <thead><tr><th>日期</th><th>實際<br>(上/下)</th><th>計糧<br>(上/下)</th><th>工時</th></tr></thead>
+                <thead><tr><th>日期</th><th>實際<br>(上/下)</th><th>計糧<br>(上/下)</th><th>計糧工時</th></tr></thead>
                 <tbody id="recordBody"></tbody>
             </table>
             
@@ -280,18 +280,25 @@ function fetchRecords() {
                     if (res.data.length === 0) { msg.className = "msg error"; msg.innerText = "⚠️ 這個月無紀錄！"; return; }
 
                     // 將陣列裡的每日資料產生表格 (利用 <br> 將上下班時間疊在一起)
+                    let totalLunchMinutes = 0;
                     res.data.forEach(function(row) {
+                        const minutes = Number(row.lunchDeductedMinutes) || 0;
+                        const lunchNote = minutes > 0 ? `<br><small>已扣飯鐘 ${minutes} 分鐘</small>` : "";
+                        totalLunchMinutes += minutes;
                         let tr = document.createElement("tr");
                         tr.innerHTML = `<td>${row.date}</td>
                                         <td><span style="color:#888;">${row.actualIn}</span><br><span style="color:#888;">${row.actualOut}</span></td>
                                         <td><strong>${row.payIn}</strong><br><strong>${row.payOut}</strong></td>
-                                        <td><strong>${row.hours}</strong></td>`;
+                                        <td><strong>${row.hours}</strong>${lunchNote}</td>`;
                         tbody.appendChild(tr);
                     });
                     table.style.display = "table";
                     
                     // 顯示當月總工時
                     totalDiv.innerHTML = `💰 當月計糧總工時：<br><span style="font-size: 26px;">${res.totalHours} 小時</span>`;
+                    if (totalLunchMinutes > 0) {
+                        totalDiv.innerHTML += `<br><small>已扣飯鐘合共 ${totalLunchMinutes} 分鐘</small>`;
+                    }
                     totalDiv.style.display = "block";
                 },
                 function(err) {
